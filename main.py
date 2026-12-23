@@ -1,25 +1,36 @@
 import os
 
-LINE = "3:08 a.m. at the nightlight, I bit your wrist\u2014you paid the electric bill for my runway."
+LINE = "3:15 a.m. by the shoes you kicked off, I bit your heel: no order, but I took the tip anyway."
 
 
-def main():
-    targets = []
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        targets.append(os.path.join(out_dir, "entry.txt"))
-    targets.append("/output/entry.txt")
-    targets.append(os.path.join(".", "output", "entry.txt"))
-    for path in targets:
+def candidate_dirs():
+    # Grader path first, then the two documented fallbacks, deduped so a
+    # MAKEFUN_OUTPUT_DIR of /output does not get written twice.
+    seen = []
+    for directory in (
+        os.environ.get("MAKEFUN_OUTPUT_DIR"),
+        "/output",
+        os.path.join(".", "output"),
+    ):
+        if directory and directory not in seen:
+            seen.append(directory)
+    return seen
+
+
+def write_entry():
+    assert 1 <= len(LINE) <= 100
+    written = 0
+    for directory in candidate_dirs():
         try:
-            parent = os.path.dirname(path)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(LINE)
-        except Exception:
-            pass
+            os.makedirs(directory, exist_ok=True)
+            path = os.path.join(directory, "entry.txt")
+            with open(path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(LINE)
+            written += 1
+        except OSError:
+            continue
+    return written
 
 
 if __name__ == "__main__":
-    main()
+    write_entry()
